@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reaper Underworld Chat Overlay</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tmi.js/1.8.5/tmi.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Roboto:wght@400;700&display=swap');
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Roboto', sans-serif;
+      background: transparent;
+    }
+
+    #chat-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      width: 100%;
+      height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .message {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      animation: fadeInUp 0.5s ease;
+      color: #f1f1f1;
+    }
+
+    .username {
+      font-weight: bold;
+      margin-right: 8px;
+      color: #ff1a1a;
+      font-family: 'UnifrakturCook', cursive;
+      text-shadow: 0 0 5px red, 0 0 15px #ff1a1a;
+      transition: all 0.5s ease;
+    }
+
+    .username.glow {
+      animation: pulseGlow 1.5s ease-out forwards;
+    }
+
+    .text {
+      background: rgba(0, 0, 0, 0.7);
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 2px solid #ff1a1a;
+      max-width: 70%;
+      box-shadow: 0 0 10px rgba(255, 0, 0, 0.6);
+    }
+
+    @keyframes fadeInUp {
+      0% {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulseGlow {
+      0% { text-shadow: 0 0 5px red, 0 0 15px #ff1a1a; }
+      50% { text-shadow: 0 0 20px #ff0000, 0 0 40px #ff1a1a; }
+      100% { text-shadow: 0 0 5px red, 0 0 15px #ff1a1a; }
+    }
+
+    #overlay-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at bottom, rgba(0,0,0,0.9), rgba(20,0,0,0.8));
+      z-index: -1;
+    }
+
+    #overlay-bg::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url('https://i.ibb.co/kqH3Rzn/reaper-silhouette.png') no-repeat center bottom;
+      background-size: contain;
+      opacity: 0.15;
+      filter: drop-shadow(0 0 20px red);
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay-bg"></div>
+  <div id="chat-container"></div>
+
+  <script>
+    const chatContainer = document.getElementById("chat-container");
+
+    const client = new tmi.Client({
+      connection: { reconnect: true },
+      channels: ["YOUR_TWITCH_USERNAME"] // <-- replace with your channel name
+    });
+
+    client.connect();
+
+    client.on("message", (channel, tags, message, self) => {
+      if (self) return;
+
+      const msg = document.createElement("div");
+      msg.className = "message";
+      
+      const userEl = document.createElement("span");
+      userEl.className = "username glow";
+      userEl.textContent = tags['display-name'] + ":";
+
+      const textEl = document.createElement("span");
+      textEl.className = "text";
+      textEl.textContent = message;
+
+      msg.appendChild(userEl);
+      msg.appendChild(textEl);
+      chatContainer.appendChild(msg);
+
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      // remove glow effect after animation ends
+      setTimeout(() => userEl.classList.remove("glow"), 1500);
+
+      if (chatContainer.children.length > 20) {
+        chatContainer.removeChild(chatContainer.firstChild);
+      }
+    });
+  </script>
+</body>
+</html>
